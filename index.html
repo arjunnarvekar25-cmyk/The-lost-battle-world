@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Lost Battleworld</title>
+<style>
+:root{--gold:#e7bd69;--ink:#10151b;--panel:rgba(10,16,23,.88)}
+*{box-sizing:border-box}body{margin:0;background:#080d12;color:#f5ead2;font-family:Georgia,serif;overflow:hidden}
+#game{display:block;width:100vw;height:100vh;background:#17251e;image-rendering:auto}
+.panel{position:fixed;background:var(--panel);border:1px solid #9e7941;border-radius:10px;box-shadow:0 8px 30px #0009;padding:10px 13px}
+#hud{top:12px;left:12px;width:230px}#objective{top:12px;right:12px;max-width:300px}#controls{bottom:12px;left:12px;font:12px Arial,sans-serif;color:#d8d0bf}
+h1{font-size:18px;margin:0 0 7px;color:#f2ce82;letter-spacing:1px}h2{font-size:15px;margin:4px 0;color:#f2ce82}
+.small{font:12px Arial,sans-serif;color:#c7c4b9}.bar{height:9px;background:#342d29;border-radius:8px;overflow:hidden;margin:4px 0 8px}.fill{height:100%;width:100%;background:#bd3d3d}.mana{background:#438bc0}.stamina{background:#d3a343}
+#message{position:fixed;bottom:75px;left:50%;transform:translateX(-50%);background:#101820eF;border:1px solid var(--gold);padding:12px 18px;border-radius:8px;text-align:center;max-width:min(90vw,620px);font-size:16px;display:none}
+#start{position:fixed;inset:0;background:linear-gradient(#071018d9,#071018ef),radial-gradient(ellipse at center,#42513b,#0b1118);display:grid;place-items:center;text-align:center;padding:22px}
+.box{max-width:650px;border:1px solid #b58c4c;background:#101923ed;padding:28px;border-radius:14px;box-shadow:0 18px 70px #000b}
+.box h1{font-size:clamp(27px,5vw,48px);letter-spacing:3px}.box p{line-height:1.55;color:#e2d8c5}
+button{background:linear-gradient(#d7b66f,#8c642c);border:1px solid #f5d99b;border-radius:7px;padding:12px 24px;color:#16120b;font-weight:bold;font-size:16px;cursor:pointer}
+#ending{display:none;position:fixed;inset:0;background:#070b10ed;place-items:center;text-align:center;padding:24px}
+#ending .box{max-width:700px}
+#inventory{display:none;position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(92vw,620px);max-height:82vh;overflow:auto;z-index:5;background:#101923f5;border:1px solid #c49a55;border-radius:13px;padding:18px;box-shadow:0 20px 80px #000d}
+#inventory h2{font-size:21px;margin:0 0 6px}#invgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.slot{min-height:78px;padding:8px 5px;border:1px solid #80633c;background:#18232b;border-radius:8px;color:#f4e8ce;font:12px Arial,sans-serif;text-align:center;cursor:pointer}
+.slot.selected{outline:2px solid #e8c77e;background:#293b3d}.slot.empty{opacity:.55}.slot .emoji{font-size:22px;display:block;margin-bottom:5px}.slot small{color:#c6b998}
+#invdetails{background:#0a1118;border:1px solid #53442f;padding:10px;border-radius:8px;min-height:58px;font:13px Arial,sans-serif;color:#e5ddcd}
+.invactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.invactions button{font-size:13px;padding:9px 13px}#invclose{float:right}
+#invhint{font:12px Arial,sans-serif;color:#bcb5a7}
+@media(max-width:600px){#invgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.slot{min-height:70px}#inventory{padding:12px}}
+@media(max-width:600px){#hud{width:180px;padding:8px}#objective{top:auto;bottom:90px;right:8px;max-width:190px;font-size:12px}#controls{font-size:10px}h1{font-size:15px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud" class="panel"><h1>THE LOST BATTLEWORLD</h1><div id="region">Emerald Kingdom</div><div class="small">HEALTH</div><div class="bar"><div id="hp" class="fill"></div></div><div class="small">ENERGY</div><div class="bar"><div id="mp" class="fill mana"></div></div><div class="small">STAMINA</div><div class="bar"><div id="sp" class="fill stamina"></div></div><div class="small" id="gear">Royal Iron Sword · Wanderer's clothes</div></div>
+<div id="objective" class="panel"><h2>YOUR QUEST</h2><div id="quest">Find the Forest Guardian and rescue your son.</div><div class="small" id="progress">Boss 1 of 5 · Crystals 0/5</div></div>
+<div id="controls" class="panel">MOVE: WASD / ARROWS &nbsp; ATTACK: SPACE &nbsp; DODGE: SHIFT<br>INTERACT: E &nbsp; POTION: Q &nbsp; MAGIC: F</div>
+<div id="message"></div>
+<div id="inventory">
+<button id="invclose" type="button">CLOSE (I)</button><h2>YOUR INVENTORY</h2><div id="invhint">12 slots · Select an item to inspect, equip, use or drop it.</div>
+<div id="invgrid"></div><div id="invdetails">Select an item to see its details.</div>
+<div class="invactions"><button id="equipBtn" type="button">EQUIP</button><button id="useBtn" type="button">USE</button><button id="dropBtn" type="button">DROP</button></div>
+</div>
+<div id="start"><div class="box"><h1>THE LOST BATTLEWORLD</h1><p>A fantasy adventure of five kingdoms. Your family has been taken by corrupted guardians. Cross the realms, defeat each guardian, and bring your family home.</p><p><b>Explore • Fight • Find hidden elixirs • Rescue your family</b></p><p class="small">This is a playable browser game prototype with five boss encounters and a story ending.</p><button id="play">BEGIN YOUR JOURNEY</button></div></div>
+<div id="ending"><div class="box"><h1>THE LAST LIGHT</h1><p>The Eternal Dragon falls. The gateway begins to collapse, and only one can pass.</p><p>You guide your wife through the portal. The island is safe, and your children are waiting. You remain behind as the lost realm closes around you.</p><h2>“Some heroes fight to win. Others fight so the people they love can live.”</h2><p class="small">THE END · THE LOST BATTLEWORLD</p><button onclick="location.reload()">PLAY AGAIN</button></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const realms=[
+{name:'Emerald Kingdom',boss:'Forest Guardian',rescued:'your elder son',ground:'#25432e',accent:'#76b75e',enemy:'Mossfang'},
+{name:'Frostfall Kingdom',boss:'Ice Titan',rescued:'your daughter',ground:'#263d50',accent:'#8fd8e8',enemy:'Icefang'},
+{name:'Sunfire Kingdom',boss:'Sand Colossus',rescued:'your youngest child',ground:'#66502d',accent:'#e7bd69',enemy:'Sandstalker'},
+{name:'Shadowflame Kingdom',boss:'Infernal King',rescued:'your wife',ground:'#42272a',accent:'#ed764e',enemy:'Emberfang'},
+{name:'Celestial Kingdom',boss:'Eternal Dragon',rescued:'the final realm',ground:'#30284d',accent:'#c2a4ff',enemy:'Void Lizard'}
+];
+let level=0,player={x:0,y:0,hp:100,mp:70,sp:100,face:0,attack:0,inv:0},enemies=[],potions=[],keys={},boss=null,crystals=0,done=false,started=false,elapsed=0,toastTimer=0;
+const inventory=[
+{id:1,name:'Royal Iron Sword',icon:'⚔️',type:'weapon',qty:1,desc:'Your starting sword. Reliable in every kingdom.',equipped:true},
+{id:2,name:'Wanderer Clothes',icon:'🥋',type:'armour',qty:1,desc:'Simple travelling clothes.',equipped:true},
+{id:3,name:'Crimson Elixir',icon:'🧪',type:'consumable',qty:2,desc:'Restores 35 health.'},
+{id:4,name:'Azure Elixir',icon:'🔷',type:'consumable',qty:1,desc:'Restores 35 energy.'},
+{id:5,name:'Smoke Bomb',icon:'💣',type:'tool',qty:2,desc:'A collected tool. Use it to damage nearby enemies.'}
+];
+let selectedItem=1,nextItemId=6;
+const msg=document.getElementById('message');
+function say(t){msg.textContent=t;msg.style.display='block';toastTimer=220}
+function renderInventory(){const grid=document.getElementById('invgrid');grid.innerHTML='';for(let i=0;i<12;i++){const item=inventory[i];const b=document.createElement('button');b.type='button';b.className='slot'+(item?'':' empty')+(item&&item.id===selectedItem?' selected':'');b.innerHTML=item?`<span class="emoji">${item.icon}</span>${item.name}<br><small>${item.qty>1?'x'+item.qty:(item.equipped?'Equipped':'')}</small>`:'<span class="emoji">＋</span>Empty';b.onclick=()=>{if(item){selectedItem=item.id;renderInventory()}};grid.appendChild(b)}const item=inventory.find(x=>x.id===selectedItem);document.getElementById('invdetails').textContent=item?`${item.name} · ${item.type.toUpperCase()} · ${item.desc}${item.equipped?' · Currently equipped':''}`:'Select an item to see its details.';document.getElementById('equipBtn').disabled=!item||!['weapon','armour'].includes(item.type);document.getElementById('useBtn').disabled=!item||!['consumable','tool'].includes(item.type);document.getElementById('dropBtn').disabled=!item}
+function addItem(name,icon,type,qty,desc){let found=inventory.find(x=>x.name===name);if(found&&type!=='weapon'&&type!=='armour')found.qty+=qty;else if(inventory.length<12)inventory.push({id:nextItemId++,name,icon,type,qty,desc});else{say('Inventory full! Open inventory and drop an item first.');return}renderInventory();say(`${name} added to inventory.`)}
+function toggleInventory(){const el=document.getElementById('inventory');const open=el.style.display!=='block';el.style.display=open?'block':'none';if(open){keys={};renderInventory()}}
+function makeLevel(){player.x=0;player.y=0;player.hp=Math.min(100,player.hp+25);player.mp=70;player.sp=100;enemies=[];potions=[];boss={x:0,y:-250,hp:100+level*35,max:100+level*35,r:34,hit:0};for(let i=0;i<7+level*2;i++)enemies.push({x:(Math.random()-.5)*850,y:(Math.random()-.5)*650,hp:30+level*8,r:15,hit:0});for(let i=0;i<5;i++)potions.push({x:(Math.random()-.5)*900,y:(Math.random()-.5)*700,used:false});document.getElementById('region').textContent=realms[level].name;updateQuest()}
+function updateQuest(){document.getElementById('quest').textContent=level<4?`Defeat the ${realms[level].boss} and rescue ${realms[level].rescued}.`:'Defeat the Eternal Dragon and end the curse.';document.getElementById('progress').textContent=`Boss ${level+1} of 5 · Crystals ${crystals}/5`}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function hitEnemy(e,damage){e.hp-=damage;e.hit=9;if(e.hp<=0){e.dead=true;if(e!==boss&&Math.random()<.42){const loot=[['Crimson Elixir','🧪','consumable',1,'Restores 35 health.'],['Azure Elixir','🔷','consumable',1,'Restores 35 energy.'],['Throwing Axe','🪓','weapon',1,'A balanced ranged weapon found in the wilds.'],['Smoke Bomb','💣','tool',1,'Damages nearby enemies when used.']][Math.floor(Math.random()*4)];addItem(...loot)}if(e===boss){crystals++;say(level===4?'The Eternal Dragon has fallen…':'Guardian defeated! A family member is free.');setTimeout(()=>{if(level===4){document.getElementById('ending').style.display='grid';done=true}else{level++;makeLevel();say(`${realms[level-1].rescued} is safe at home. A new kingdom awaits.`)}},1300)}}}
+function attack(){if(player.attack>0)return;player.attack=14;let range=level===4?95:80;for(const e of [...enemies,boss])if(e&&!e.dead&&Math.hypot(e.x-player.x,e.y-player.y)<range)hitEnemy(e,level===4?23:35)}
+function update(){if(!started||done)return;elapsed++;player.attack=Math.max(0,player.attack-1);player.inv=Math.max(0,player.inv-1);player.sp=Math.min(100,player.sp+.08);
+let dx=0,dy=0;if(keys.w||keys.ArrowUp)dy--;if(keys.s||keys.ArrowDown)dy++;if(keys.a||keys.ArrowLeft)dx--;if(keys.d||keys.ArrowRight)dx++;let len=Math.hypot(dx,dy)||1;if(dx||dy){player.x+=dx/len*3.2;player.y+=dy/len*3.2;player.face=Math.atan2(dy,dx)}
+if(keys[' '])attack();if(keys.Shift&&player.sp>12){player.x+=Math.cos(player.face)*9;player.y+=Math.sin(player.face)*9;player.sp-=12;player.inv=12}
+if(keys.q){const potion=inventory.find(x=>x.name==='Crimson Elixir'&&x.qty>0);if(potion){player.hp=Math.min(100,player.hp+35);potion.qty--;if(!potion.qty)inventory.splice(inventory.indexOf(potion),1);renderInventory();say('Crimson Elixir used. Health restored.')}else say('No Crimson Elixirs in your inventory.');keys.q=false}
+if(keys.f&&player.mp>=25){player.mp-=25;for(const e of [...enemies,boss])if(e&&!e.dead&&Math.hypot(e.x-player.x,e.y-player.y)<170)hitEnemy(e,42);say('Arcane burst!');keys.f=false}
+for(const e of enemies)if(!e.dead){let d=Math.hypot(player.x-e.x,player.y-e.y);if(d<260){e.x+=(player.x-e.x)/(d||1)*.65;e.y+=(player.y-e.y)/(d||1)*.65}if(d<30&&player.inv===0){player.hp-=.16;e.hit=4}}
+if(boss&&!boss.dead){let d=Math.hypot(player.x-boss.x,player.y-boss.y);if(d<430){boss.x+=(player.x-boss.x)/(d||1)*.45;boss.y+=(player.y-boss.y)/(d||1)*.45}if(d<60&&player.inv===0)player.hp-=.32}
+for(const p of potions)if(!p.used&&Math.hypot(p.x-player.x,p.y-player.y)<28){p.used=true;addItem('Crimson Elixir','🧪','consumable',1,'Restores 35 health.');}
+if(player.hp<=0){player.hp=100;player.x=0;player.y=0;say('You were defeated, but the journey continues.')}
+document.getElementById('hp').style.width=player.hp+'%';document.getElementById('mp').style.width=player.mp+'%';document.getElementById('sp').style.width=player.sp+'%';if(toastTimer-->0){}else msg.style.display='none';
+}
+function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle=realms[level].ground;ctx.fillRect(0,0,W,H);let camX=player.x,camY=player.y;
+ctx.save();ctx.translate(W/2-camX,H/2-camY);
+for(let i=-1000;i<=1000;i+=80){ctx.strokeStyle='#ffffff0d';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(i,-1000);ctx.lineTo(i,1000);ctx.stroke();ctx.beginPath();ctx.moveTo(-1000,i);ctx.lineTo(1000,i);ctx.stroke()}
+for(let i=0;i<36;i++){let x=Math.sin(i*81.3)*800,y=Math.cos(i*42.8)*650;ctx.fillStyle=realms[level].accent+'22';ctx.beginPath();ctx.arc(x,y,8+(i%4)*4,0,Math.PI*2);ctx.fill()}
+for(const p of potions)if(!p.used){ctx.fillStyle='#d94a59';ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffe4b0';ctx.fillRect(p.x-3,p.y-13,6,5)}
+for(const e of enemies)if(!e.dead){ctx.fillStyle='#111';ctx.beginPath();ctx.ellipse(e.x,e.y+10,19,10,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=realms[level].accent;ctx.beginPath();ctx.ellipse(e.x,e.y,17,13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d8e5b0';ctx.fillRect(e.x-8,e.y-4,4,3);ctx.fillRect(e.x+5,e.y-4,4,3);ctx.strokeStyle='#172018';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(e.x-8,e.y+8);ctx.lineTo(e.x-28,e.y+22);ctx.stroke();ctx.fillStyle='#9a3030';ctx.fillRect(e.x-18,e.y-24,36,4);ctx.fillStyle='#d44';ctx.fillRect(e.x-18,e.y-24,36*clamp(e.hp/(30+level*8),0,1),4)}
+if(boss&&!boss.dead){ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(boss.x,boss.y+20,47,19,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=realms[level].accent;ctx.beginPath();ctx.arc(boss.x,boss.y,boss.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#1b1720';ctx.beginPath();ctx.arc(boss.x-12,boss.y-5,5,0,Math.PI*2);ctx.arc(boss.x+12,boss.y-5,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f5d8a0';ctx.font='bold 14px Georgia';ctx.textAlign='center';ctx.fillText(realms[level].boss,boss.x,boss.y-48);ctx.fillStyle='#3b1c1c';ctx.fillRect(boss.x-50,boss.y-40,100,7);ctx.fillStyle='#d64b3e';ctx.fillRect(boss.x-50,boss.y-40,100*clamp(boss.hp/boss.max,0,1),7)}
+// player
+ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(player.x,player.y+15,17,8,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d9c59c';ctx.beginPath();ctx.arc(player.x,player.y-12,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#304b68';ctx.fillRect(player.x-9,player.y-3,18,23);ctx.strokeStyle='#d8dbe0';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(player.x+Math.cos(player.face)*10,player.y+Math.sin(player.face)*10);ctx.lineTo(player.x+Math.cos(player.face)*36,player.y+Math.sin(player.face)*36);ctx.stroke();if(player.attack>0){ctx.strokeStyle='#f6df9a';ctx.lineWidth=5;ctx.beginPath();ctx.arc(player.x,player.y,55,player.face-.8,player.face+.8);ctx.stroke()}
+ctx.restore();
+ctx.fillStyle='#f3e6c8';ctx.font='12px Arial';ctx.textAlign='center';ctx.fillText('Explore the realm · glowing red vials restore health',W/2,H-22);
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='i'){toggleInventory();return}if(document.getElementById('inventory').style.display==='block')return;keys[e.key.toLowerCase()]=true;keys[e.key]=true;if(e.key==='e'){say('You search the ruins. A family keepsake glimmers nearby. Keep exploring!')}});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.key]=false});
+document.getElementById('play').onclick=()=>{document.getElementById('start').style.display='none';started=true;makeLevel();renderInventory();say('Your journey begins. Press I to manage your inventory!')};
+document.getElementById('invclose').onclick=toggleInventory;
+document.getElementById('equipBtn').onclick=()=>{const item=inventory.find(x=>x.id===selectedItem);if(!item||!['weapon','armour'].includes(item.type))return;inventory.forEach(x=>{if(x.type===item.type)x.equipped=false});item.equipped=true;document.getElementById('gear').textContent=inventory.filter(x=>x.equipped).map(x=>x.name).join(' · ');renderInventory();say(`${item.name} equipped.`)};
+document.getElementById('useBtn').onclick=()=>{const item=inventory.find(x=>x.id===selectedItem);if(!item)return;if(item.name==='Crimson Elixir'){player.hp=Math.min(100,player.hp+35)}else if(item.name==='Azure Elixir'){player.mp=Math.min(100,player.mp+35)}else if(item.type==='tool'){for(const e of [...enemies,boss])if(e&&!e.dead&&Math.hypot(e.x-player.x,e.y-player.y)<190)hitEnemy(e,28)}else return;item.qty--;if(item.qty<=0)inventory.splice(inventory.indexOf(item),1);selectedItem=inventory[0]?.id;renderInventory();say(`${item.name} used.`)};
+document.getElementById('dropBtn').onclick=()=>{const idx=inventory.findIndex(x=>x.id===selectedItem);if(idx<0)return;const item=inventory[idx];if(item.equipped){say('Unequip this item before dropping it.');return}if(item.qty>1)item.qty--;else inventory.splice(idx,1);selectedItem=inventory[0]?.id;renderInventory();say(`${item.name} dropped.`)};
+loop();
+})();
+</script>
+</body></html>
